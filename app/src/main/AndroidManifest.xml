@@ -1,8 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"><application
     android:allowBackup="false"
     android:label="VOXIC CLIENT"
-    android:icon="@drawable/voxic_logo"
-    android:roundIcon="@drawable/voxic_logo"
+    android:icon="@mipmap/voxic_logo"
+    android:roundIcon="@mipmap/voxic_logo"
     android:theme="@android:style/Theme.Material.NoActionBar"
     android:usesCleartextTraffic="false">
 
