@@ -125,8 +125,20 @@ public class MainActivity extends Activity {
 
         LinearLayout.LayoutParams params =
                 new LinearLayout.LayoutParams(-1, -2);
-        params.setMargins(
-private void showFeatures() {
+params.setMargins(0, 8, 0, 8);
+
+        TextView heading = text(title, 17, WHITE);
+        TextView detail = text(description, 12, WHITE);
+
+        card.addView(heading);
+        card.addView(detail);
+
+        card.setOnClickListener(v -> action.run());
+
+        content.addView(card, params);
+    }
+
+    private void showFeatures() {
         setup("VOXIC CLIENT FEATURES");
 
         String[] features = {
