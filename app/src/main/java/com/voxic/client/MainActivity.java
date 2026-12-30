@@ -3,134 +3,228 @@ package com.voxic.client;
 import android.app.Activity;
 import android.os.Bundle;
 import android.content.Intent;
-import android.content.pm.PackageManager;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.ScrollView;
+import android.widget.Switch;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
-int background = Color.rgb(12, 14, 25);
-int card = Color.rgb(25, 29, 48);
-int blue = Color.rgb(90, 140, 255);
-int white = Color.WHITE;
+    private LinearLayout root;
+    private LinearLayout content;
+    private SharedPreferences prefs;
 
-LinearLayout layout;
+    private final int BG = Color.rgb(10, 12, 28);
+    private final int CARD = Color.rgb(21, 25, 48);
+    private final int BLUE = Color.rgb(45, 125, 255);
+    private final int PURPLE = Color.rgb(130, 75, 255);
+    private final int WHITE = Color.WHITE;
+    private final int MUTED = Color.rgb(155, 165, 190);
 
-@Override
-protected void onCreate(Bundle savedInstanceState) {
-    super.onCreate(savedInstanceState);
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
 
-    layout = new LinearLayout(this);
-    layout.setOrientation(LinearLayout.VERTICAL);
-    layout.setPadding(24, 35, 24, 24);
-    layout.setBackgroundColor(background);
+        prefs = getSharedPreferences("VOXIC_SETTINGS", MODE_PRIVATE);
 
-    TextView logo = new TextView(this);
-    logo.setText("V");
-    logo.setTextColor(blue);
-    logo.setTextSize(42);
-    logo.setTypeface(Typeface.DEFAULT_BOLD);
-    logo.setGravity(Gravity.CENTER);
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(BG);
 
-    TextView title = new TextView(this);
-    title.setText("VOXIC CLIENT");
-    title.setTextColor(white);
-    title.setTextSize(27);
-    title.setTypeface(Typeface.DEFAULT_BOLD);
-    title.setGravity(Gravity.CENTER);
-
-    TextView subtitle = new TextView(this);
-    subtitle.setText("LIGHTWEIGHT BEDROCK EXPERIENCE");
-    subtitle.setTextColor(Color.LTGRAY);
-    subtitle.setTextSize(11);
-    subtitle.setGravity(Gravity.CENTER);
-
-    layout.addView(logo);
-    layout.addView(title);
-    layout.addView(subtitle);
-
-    addSpace(35);
-
-    TextView status = new TextView(this);
-    status.setText("  ●  VOXIC SYSTEM READY");
-    status.setTextColor(Color.rgb(80, 220, 150));
-    status.setTextSize(13);
-    layout.addView(status);
-
-    addSpace(25);
-
-    TextView launch = createButton("LAUNCH MINECRAFT");
-    launch.setBackgroundColor(blue);
-    launch.setTextColor(white);
-
-    launch.setOnClickListener(v -> launchMinecraft());
-
-    layout.addView(launch);
-
-    addSpace(18);
-
-    TextView features = createButton("FEATURES     →");
-    features.setOnClickListener(v ->
-        Toast.makeText(this, "Features menu coming soon!", Toast.LENGTH_SHORT).show()
-    );
-    layout.addView(features);
-
-    addSpace(12);
-
-    TextView settings = createButton("SETTINGS     →");
-    settings.setOnClickListener(v ->
-        Toast.makeText(this, "Settings menu coming soon!", Toast.LENGTH_SHORT).show()
-    );
-    layout.addView(settings);
-
-    addSpace(35);
-
-    TextView version = new TextView(this);
-    version.setText("VOXIC CLIENT  •  VERSION 1.0");
-    version.setTextColor(Color.GRAY);
-    version.setTextSize(11);
-    version.setGravity(Gravity.CENTER);
-
-    layout.addView(version);
-
-    setContentView(layout);
-}
-
-private TextView createButton(String text) {
-    TextView button = new TextView(this);
-    button.setText(text);
-    button.setTextColor(white);
-    button.setTextSize(15);
-    button.setTypeface(Typeface.DEFAULT_BOLD);
-    button.setGravity(Gravity.CENTER);
-    button.setPadding(15, 20, 15, 20);
-    button.setBackgroundColor(card);
-    return button;
-}
-
-private void addSpace(int height) {
-    View space = new View(this);
-    layout.addView(space, new LinearLayout.LayoutParams(
-        1, height
-    ));
-}
-
-private void launchMinecraft() {
-    Intent intent = getPackageManager()
-        .getLaunchIntentForPackage("com.mojang.minecraftpe");
-
-    if (intent != null) {
-        startActivity(intent);
-    } else {
-        Toast.makeText(this,
-            "Minecraft Bedrock not found!",
-            Toast.LENGTH_LONG).show();
+        setContentView(root);
+        showHome();
     }
-}
+
+    private GradientDrawable bg(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
+    }
+
+    private TextView text(String value, int size, int color) {
+        TextView t = new TextView(this);
+        t.setText(value);
+        t.setTextSize(size);
+        t.setTextColor(color);
+        t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+
+    private void setup(String title) {
+        root.removeAllViews();
+
+        TextView header = text("V  VOXIC CLIENT", 21, WHITE);
+        header.setPadding(20, 24, 20, 12);
+        root.addView(header);
+
+        TextView subtitle = text(title, 14, MUTED);
+        subtitle.setPadding(20, 0, 20, 18);
+        root.addView(subtitle);
+
+        ScrollView scroll = new ScrollView(this);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(16, 8, 16, 20);
+
+        scroll.addView(content);
+        root.addView(scroll, new LinearLayout.LayoutParams(
+                -1, 0, 1
+        ));
+    }
+
+    private void showHome() {
+        setup("YOUR MINECRAFT EXPERIENCE");
+
+        TextView welcome = text("WELCOME TO VOXIC", 23, WHITE);
+        welcome.setPadding(8, 20, 8, 8);
+        content.addView(welcome);
+
+        TextView description = text(
+                "Customize your Minecraft Bedrock experience.",
+                13, MUTED
+        );
+        description.setPadding(8, 0, 8, 20);
+        content.addView(description);
+
+        addCard("LAUNCH MINECRAFT",
+                "Open Minecraft Bedrock",
+                BLUE, this::launchMinecraft);
+
+        addCard("FEATURES",
+                "Customize your client features",
+                PURPLE, this::showFeatures);
+
+        addCard("SETTINGS",
+                "Manage packs and preferences",
+                CARD, this::showSettings);
+
+        TextView footer = text(
+                "VOXIC CLIENT  •  BEDROCK EDITION",
+                11, MUTED
+        );
+        footer.setGravity(Gravity.CENTER);
+        footer.setPadding(0, 25, 0, 10);
+        content.addView(footer);
+    }
+
+    private void addCard(String title, String description,
+                         int color, Runnable action) {
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(18, 18, 18, 18);
+        card.setBackground(bg(color, 22));
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(
+private void showFeatures() {
+        setup("VOXIC CLIENT FEATURES");
+
+        String[] features = {
+                "Custom Textures",
+                "FPSx",
+                "Low Resolution",
+                "Clear Water",
+                "Transparent Glass",
+                "Custom Sky",
+                "Minimal Particles",
+                "Fullbright Mode",
+                "Zoom Mod"
+        };
+
+        for (String feature : features) {
+            addFeature(feature);
+        }
+
+        addBackButton();
+    }
+
+    private void addFeature(String name) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(16, 15, 16, 15);
+        card.setBackground(bg(CARD, 18));
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(-1, -2);
+        params.setMargins(0, 6, 0, 6);
+
+        TextView label = text(name, 15, WHITE);
+
+        Switch toggle = new Switch(this);
+        toggle.setChecked(prefs.getBoolean(name, false));
+
+        toggle.setOnCheckedChangeListener((button, checked) ->
+                prefs.edit().putBoolean(name, checked).apply()
+        );
+
+        card.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+        card.addView(toggle);
+
+        content.addView(card, params);
+    }
+
+    private void addBackButton() {
+        addCard("BACK TO HOME",
+                "Return to dashboard",
+                PURPLE, this::showHome);
+    }
+private void showSettings() {
+        setup("VOXIC CLIENT SETTINGS");
+
+        addCard("ADD MODS",
+                "Import Minecraft add-ons",
+                CARD, () -> showMessage("Mod importer coming soon"));
+
+        addCard("ADD TEXTURE PACKS",
+                "Import custom resource packs",
+                CARD, () -> showMessage("Texture importer coming soon"));
+
+        addCard("MANAGE PACKS",
+                "Manage your imported packs",
+                CARD, () -> showMessage("Pack manager coming soon"));
+
+        addCard("ABOUT VOXIC",
+                "Information about VOXIC CLIENT",
+                CARD, () -> showMessage(
+                        "VOXIC CLIENT\nMinecraft Bedrock companion app"
+                ));
+
+        addCard("RESET SETTINGS",
+                "Turn off all feature switches",
+                CARD, () -> {
+                    prefs.edit().clear().apply();
+                    showMessage("Settings reset!");
+                    showFeatures();
+                });
+
+        addBackButton();
+    }
+
+    private void showMessage(String message) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+    }
+private void launchMinecraft() {
+        String packageName = "com.mojang.minecraftpe";
+
+        Intent intent = getPackageManager()
+                .getLaunchIntentForPackage(packageName);
+
+        if (intent != null) {
+            startActivity(intent);
+        } else {
+            showMessage("Minecraft is not installed!");
+        }
+    }
 
 }
