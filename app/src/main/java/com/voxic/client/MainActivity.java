@@ -14,6 +14,10 @@ import android.widget.TextView;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.Toast;
+import android.content.pm.PackageManager;
+import android.content.pm.ApplicationInfo;
+import java.util.ArrayList;
+import java.util.List;
 
 public class MainActivity extends Activity {
 
@@ -96,8 +100,8 @@ public class MainActivity extends Activity {
 
         addCard("LAUNCH MINECRAFT",
                 "Open Minecraft Bedrock",
-                BLUE, this::launchMinecraft);
-
+                BLUE, this::showMinecraftSelector);
+       
         addCard("FEATURES",
                 "Customize your client features",
                 PURPLE, this::showFeatures);
@@ -226,17 +230,52 @@ private void showSettings() {
     private void showMessage(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
-private void launchMinecraft() {
-        String packageName = "com.mojang.minecraftpe";
+    
+    private void launchMinecraft() {
+    String packageName = prefs.getString(
+            "MC_PACKAGE",
+            "com.mojang.minecraftpe"
+    );
 
-        Intent intent = getPackageManager()
-                .getLaunchIntentForPackage(packageName);
+    Intent intent = getPackageManager()
+            .getLaunchIntentForPackage(packageName);
 
-        if (intent != null) {
-            startActivity(intent);
-        } else {
-            showMessage("Minecraft is not installed!");
-        }
+    if (intent != null) {
+        startActivity(intent);
+    } else {
+        showMessage("Minecraft app not found!");
     }
+}
 
+    private void showMinecraftSelector() {
+        String[] options = {
+            "Minecraft Original",
+            "Minecraft Cracked",
+            "Minecraft Patched"
+    };
+
+    String[] packages = {
+        "com.mojang.minecraftpe",
+        "",
+        ""
+    };
+
+    new android.app.AlertDialog.Builder(this)
+            .setTitle("SMART MC DETECTOR")
+            .setItems(options, (dialog, which) -> {
+                if (packages[which].isEmpty()) {
+                    showMessage(
+                        "Select the installed app package first!"
+                    );
+                    return;
+                }
+
+                prefs.edit()
+                        .putString("MC_PACKAGE", packages[which])
+                        .apply();
+
+                launchMinecraft();
+            })
+            .setNegativeButton("CANCEL", null)
+            .show();
 }
