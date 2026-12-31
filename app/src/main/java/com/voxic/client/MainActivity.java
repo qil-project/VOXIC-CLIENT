@@ -243,6 +243,7 @@ private void openPackPicker() {
     startActivityForResult(intent, 1001);
 }
 
+
 @Override
 protected void onActivityResult(int requestCode, int resultCode, Intent data) {
     super.onActivityResult(requestCode, resultCode, data);
@@ -254,24 +255,24 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
 
         android.net.Uri uri = data.getData();
 
+        String mimeType = getContentResolver().getType(uri);
+
+        if (mimeType == null) {
+            mimeType = "application/octet-stream";
+        }
+
         Intent importIntent = new Intent(Intent.ACTION_VIEW);
-        importIntent.setDataAndType(uri, "application/zip");
-        importIntent.addFlags(
-                Intent.FLAG_GRANT_READ_URI_PERMISSION
-        );
+        importIntent.setDataAndType(uri, mimeType);
+        importIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
 
         try {
-            startActivity(
-                    Intent.createChooser(
-                            importIntent,
-                            "Import Minecraft Pack"
-                    )
-            );
+            startActivity(importIntent);
         } catch (Exception e) {
-            showMessage("Import failed: " + e.getMessage());
+            showMessage("Minecraft tidak menerima fail ini: " + e.getMessage());
         }
     }
 }
+
 
 private void showMinecraftSelector() {
     String[] options = {
