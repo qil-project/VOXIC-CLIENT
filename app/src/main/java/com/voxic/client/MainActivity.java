@@ -255,12 +255,18 @@ protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         android.net.Uri uri = data.getData();
 
         Intent importIntent = new Intent(Intent.ACTION_VIEW);
-        importIntent.setDataAndType(uri, "*/*");
-        importIntent.setPackage("com.mojang.minecraftpe");
-        importIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        importIntent.setDataAndType(uri, "application/zip");
+        importIntent.addFlags(
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+        );
 
         try {
-            startActivity(importIntent);
+            startActivity(
+                    Intent.createChooser(
+                            importIntent,
+                            "Import Minecraft Pack"
+                    )
+            );
         } catch (Exception e) {
             showMessage("Import failed: " + e.getMessage());
         }
