@@ -278,4 +278,5 @@ private void showSettings() {
             })
             .setNegativeButton("CANCEL", null)
             .show();
+   }
 }
