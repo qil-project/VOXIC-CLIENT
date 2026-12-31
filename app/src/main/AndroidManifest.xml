@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+<uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
@@ -14,7 +17,16 @@
         android:roundIcon="@mipmap/voxic_logo"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
+     <service
+    android:name=".FloatingMenuService"
+    android:exported="false"
+    android:foregroundServiceType="specialUse">
 
+    <property
+        android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+        android:value="VOXIC floating game controls" />
+
+        </service>
         <activity
             android:name=".MainActivity"
             android:exported="true">

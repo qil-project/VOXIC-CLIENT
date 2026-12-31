@@ -231,7 +231,8 @@ private void showSettings() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
     
-    private void launchMinecraft() {
+private void launchMinecraft() {
+
     String packageName = prefs.getString(
             "MC_PACKAGE",
             "com.mojang.minecraftpe"
@@ -240,43 +241,32 @@ private void showSettings() {
     Intent intent = getPackageManager()
             .getLaunchIntentForPackage(packageName);
 
-    if (intent != null) {
-        startActivity(intent);
-    } else {
+    if (intent == null) {
         showMessage("Minecraft app not found!");
+        return;
     }
-}
 
-    private void showMinecraftSelector() {
-        String[] options = {
-            "Minecraft Original",
-            "Minecraft Cracked",
-            "Minecraft Patched"
-    };
+    if (android.os.Build.VERSION.SDK_INT >= 23 &&
+            !android.provider.Settings.canDrawOverlays(this)) {
 
-    String[] packages = {
-        "com.mojang.minecraftpe",
-        "",
-        ""
-    };
+        Intent permissionIntent = new Intent(
+                android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                android.net.Uri.parse("package:" + getPackageName())
+        );
 
-    new android.app.AlertDialog.Builder(this)
-            .setTitle("SMART MC DETECTOR")
-            .setItems(options, (dialog, which) -> {
-                if (packages[which].isEmpty()) {
-                    showMessage(
-                        "Select the installed app package first!"
-                    );
-                    return;
-                }
+        startActivity(permissionIntent);
+        showMessage("Allow VOXIC to display over other apps!");
+        return;
+    }
 
-                prefs.edit()
-                        .putString("MC_PACKAGE", packages[which])
-                        .apply();
+    Intent serviceIntent =
+            new Intent(this, FloatingMenuService.class);
 
-                launchMinecraft();
-            })
-            .setNegativeButton("CANCEL", null)
-            .show();
-   }
+    if (android.os.Build.VERSION.SDK_INT >= 26) {
+        startForegroundService(serviceIntent);
+    } else {
+        startService(serviceIntent);
+    }
+
+    startActivity(intent);
 }
