@@ -10,6 +10,11 @@ import android.os.IBinder;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.view.View;
+import android.app.usage.UsageStatsManager;
+import android.app.usage.UsageEvents;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.MotionEvent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Switch;
@@ -20,6 +25,12 @@ public class FloatingMenuService extends Service {
     private View bubble;
     private View popup;
     private boolean isOpen = false;
+private Handler monitorHandler = new Handler(Looper.getMainLooper());
+
+private Runnable monitorRunnable;
+private boolean bubbleVisible = false;
+private long lastCheckTime;
+private String lastForegroundPackage;
 @Override
 public void onCreate() {
     super.onCreate();
@@ -37,7 +48,7 @@ public void onCreate() {
 
         manager.createNotificationChannel(channel);
     }
-    
+
 android.app.Notification.Builder builder;
 
 if (android.os.Build.VERSION.SDK_INT >= 26) {
@@ -58,53 +69,144 @@ android.app.Notification notification = builder
 
     windowManager = (WindowManager)
             getSystemService(WINDOW_SERVICE);
-
-    showBubble();
+showBubble();
+startMinecraftMonitor();
 }
-    private GradientDrawable bg(int color, int radius) {
-        GradientDrawable d = new GradientDrawable();
-        d.setColor(color);
-        d.setCornerRadius(radius);
-        return d;
-    }
 
-    private WindowManager.LayoutParams params(int width, int height) {
-        return new WindowManager.LayoutParams(
-                width,
-                height,
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-                PixelFormat.TRANSLUCENT
-        );
-    }
+private void startMinecraftMonitor() {
+    lastCheckTime = System.currentTimeMillis();
 
-    private void showBubble() {
-        TextView icon = new TextView(this);
-        icon.setText("V");
-        icon.setTextSize(22);
-        icon.setTextColor(Color.WHITE);
-        icon.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        icon.setGravity(Gravity.CENTER);
-        icon.setBackground(bg(Color.rgb(45, 125, 255), 100));
+    monitorRunnable = new Runnable() {
+        @Override
+        public void run() {
+            UsageStatsManager usageStats =
+                    (UsageStatsManager) getSystemService(
+                            USAGE_STATS_SERVICE
+                    );
 
-        bubble = icon;
+            long now = System.currentTimeMillis();
 
-        WindowManager.LayoutParams p =
-                params(58, 58);
+            if (usageStats != null) {
+                UsageEvents events = usageStats.queryEvents(
+                        lastCheckTime,
+                        now
+                );
 
-        p.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL;
-        p.x = 12;
+                UsageEvents.Event event =
+                        new UsageEvents.Event();
 
-        windowManager.addView(bubble, p);
+                while (events != null && events.hasNextEvent()) {
+                    events.getNextEvent(event);
 
-        bubble.setOnClickListener(v -> {
-            if (isOpen) {
-                closePopup();
-            } else {
-                showPopup();
+                    int eventType = event.getEventType();
+
+                    if (eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
+                            (android.os.Build.VERSION.SDK_INT >= 29 &&
+                            eventType == UsageEvents.Event.ACTIVITY_RESUMED)) {
+
+                        lastForegroundPackage = event.getPackageName();
+                    }
+                }
             }
-        });
-    }
+
+            lastCheckTime = now;
+
+            if (lastForegroundPackage != null) {
+                String minecraftPackage =
+                        getSharedPreferences(
+                                "VOXIC_SETTINGS",
+                                MODE_PRIVATE
+                        ).getString(
+                                "MC_PACKAGE",
+                                "com.mojang.minecraftpe"
+                        );
+
+                boolean minecraftOpen =
+                        lastForegroundPackage.equals(minecraftPackage);
+
+                if (minecraftOpen && !bubbleVisible) {
+                    showBubble();
+                }
+
+                if (!minecraftOpen && bubbleVisible) {
+                    closePopup();
+
+                    if (bubble != null) {
+                        windowManager.removeView(bubble);
+                        bubble = null;
+                    }
+
+                    bubbleVisible = false;
+                }
+            }
+
+            monitorHandler.postDelayed(this, 1000);
+        }
+    };
+
+    monitorHandler.post(monitorRunnable);
+}
+
+private void showBubble() {
+    if (bubble != null) return;
+
+    TextView icon = new TextView(this);
+    icon.setText("V");
+    icon.setTextSize(22);
+    icon.setTextColor(Color.WHITE);
+    icon.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+    icon.setGravity(Gravity.CENTER);
+    icon.setBackground(bg(Color.rgb(45, 125, 255), 100));
+
+    bubble = icon;
+
+    WindowManager.LayoutParams p = params(58, 58);
+    p.gravity = Gravity.RIGHT | Gravity.CENTER_VERTICAL;
+    p.x = 12;
+
+    windowManager.addView(bubble, p);
+    bubbleVisible = true;
+
+    final float[] startX = new float[1];
+    final float[] startY = new float[1];
+    final int[] initialX = new int[1];
+    final int[] initialY = new int[1];
+
+    bubble.setOnTouchListener((view, event) -> {
+        switch (event.getAction()) {
+            case MotionEvent.ACTION_DOWN:
+                startX[0] = event.getRawX();
+                startY[0] = event.getRawY();
+                initialX[0] = p.x;
+                initialY[0] = p.y;
+                return true;
+
+            case MotionEvent.ACTION_MOVE:
+                p.x = initialX[0] +
+                        (int) (startX[0] - event.getRawX());
+                p.y = initialY[0] +
+                        (int) (event.getRawY() - startY[0]);
+
+                windowManager.updateViewLayout(bubble, p);
+                return true;
+
+            case MotionEvent.ACTION_UP:
+                float dx = Math.abs(event.getRawX() - startX[0]);
+                float dy = Math.abs(event.getRawY() - startY[0]);
+
+                if (dx < 10 && dy < 10) {
+                    if (isOpen) {
+                        closePopup();
+                    } else {
+                        showPopup();
+                    }
+                }
+                return true;
+        }
+
+        return false;
+    });
+}
 
     private void showPopup() {
         LinearLayout layout = new LinearLayout(this);
@@ -178,18 +280,24 @@ android.app.Notification notification = builder
     }
 
     @Override
-    public void onDestroy() {
-        super.onDestroy();
+public void onDestroy() {
+    super.onDestroy();
 
-        closePopup();
-
-        if (bubble != null) {
-            windowManager.removeView(bubble);
-            bubble = null;
-        }
+    if (monitorHandler != null && monitorRunnable != null) {
+        monitorHandler.removeCallbacks(monitorRunnable);
     }
 
-    @Override
+    closePopup();
+
+    if (bubble != null) {
+        windowManager.removeView(bubble);
+        bubble = null;
+    }
+
+    bubbleVisible = false;
+}
+
+   @Override
     public IBinder onBind(Intent intent) {
         return null;
     }

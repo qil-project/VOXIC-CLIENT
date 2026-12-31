@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         addCard("LAUNCH MINECRAFT",
                 "Open Minecraft Bedrock",
                 BLUE, this::showMinecraftSelector);
-       
+
         addCard("FEATURES",
                 "Customize your client features",
                 PURPLE, this::showFeatures);
@@ -258,11 +258,11 @@ private void showMinecraftSelector() {
             .setNegativeButton("CANCEL", null)
             .show();
 }
- 
+
    private void showMessage(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
-    
+
 private void launchMinecraft() {
 
     String packageName = prefs.getString(
@@ -288,6 +288,27 @@ private void launchMinecraft() {
 
         startActivity(permissionIntent);
         showMessage("Allow VOXIC to display over other apps!");
+        return;
+    }
+
+ android.app.AppOpsManager appOps =
+            (android.app.AppOpsManager) getSystemService(
+                    APP_OPS_SERVICE
+            );
+
+    int mode = appOps.checkOpNoThrow(
+            android.app.AppOpsManager.OPSTR_GET_USAGE_STATS,
+            android.os.Process.myUid(),
+            getPackageName()
+    );
+
+    if (mode != android.app.AppOpsManager.MODE_ALLOWED) {
+        Intent usageIntent = new Intent(
+                android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS
+        );
+
+        startActivity(usageIntent);
+        showMessage("Allow VOXIC Usage Access, then launch again!");
         return;
     }
 
