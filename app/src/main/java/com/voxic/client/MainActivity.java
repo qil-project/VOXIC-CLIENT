@@ -198,13 +198,13 @@ params.setMargins(0, 8, 0, 8);
 private void showSettings() {
         setup("VOXIC CLIENT SETTINGS");
 
-        addCard("ADD MODS",
-                "Import Minecraft add-ons",
-                CARD, () -> showMessage("Mod importer coming soon"));
+addCard("ADD MODS",
+        "Import Minecraft add-ons",
+        CARD, () -> openPackPicker());
 
-        addCard("ADD TEXTURE PACKS",
-                "Import custom resource packs",
-                CARD, () -> showMessage("Texture importer coming soon"));
+addCard("ADD TEXTURE PACKS",
+        "Import custom resource packs",
+        CARD, () -> openPackPicker());
 
         addCard("MANAGE PACKS",
                 "Manage your imported packs",
@@ -226,6 +226,47 @@ private void showSettings() {
 
         addBackButton();
     }
+
+private void openPackPicker() {
+    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+    intent.setType("*/*");
+    intent.addCategory(Intent.CATEGORY_OPENABLE);
+
+    intent.putExtra(
+            Intent.EXTRA_MIME_TYPES,
+            new String[]{
+                    "application/zip",
+                    "application/octet-stream"
+            }
+    );
+
+    startActivityForResult(intent, 1001);
+}
+
+@Override
+protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+
+    if (requestCode == 1001 &&
+            resultCode == RESULT_OK &&
+            data != null &&
+            data.getData() != null) {
+
+        android.net.Uri uri = data.getData();
+
+        Intent importIntent = new Intent(Intent.ACTION_VIEW);
+        importIntent.setDataAndType(uri, "*/*");
+        importIntent.setPackage("com.mojang.minecraftpe");
+        importIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+
+        try {
+            startActivity(importIntent);
+        } catch (Exception e) {
+            showMessage("Import failed: " + e.getMessage());
+        }
+    }
+}
+
 private void showMinecraftSelector() {
     String[] options = {
             "Minecraft Original",
