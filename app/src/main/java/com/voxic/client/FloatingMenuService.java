@@ -279,7 +279,25 @@ private void showBubble() {
         isOpen = false;
     }
 
-    @Override
+private android.graphics.drawable.GradientDrawable bg(int color, int radius) {
+    android.graphics.drawable.GradientDrawable drawable =
+            new android.graphics.drawable.GradientDrawable();
+    drawable.setColor(color);
+    drawable.setCornerRadius(radius);
+    return drawable;
+}
+
+private WindowManager.LayoutParams params(int width, int height) {
+    return new WindowManager.LayoutParams(
+            width,
+            height,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            android.graphics.PixelFormat.TRANSLUCENT
+    );
+}
+
+   @Override
 public void onDestroy() {
     super.onDestroy();
 
