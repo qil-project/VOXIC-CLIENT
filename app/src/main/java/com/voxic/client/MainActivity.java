@@ -226,8 +226,40 @@ private void showSettings() {
 
         addBackButton();
     }
+private void showMinecraftSelector() {
+    String[] options = {
+            "Minecraft Original",
+            "Minecraft Cracked",
+            "Minecraft Patched"
+    };
 
-    private void showMessage(String message) {
+    String[] packages = {
+            "com.mojang.minecraftpe",
+            "",
+            ""
+    };
+
+    new android.app.AlertDialog.Builder(this)
+            .setTitle("SMART MC DETECTOR")
+            .setItems(options, (dialog, which) -> {
+                if (packages[which].isEmpty()) {
+                    showMessage(
+                            "Select the installed app package first!"
+                    );
+                    return;
+                }
+
+                prefs.edit()
+                        .putString("MC_PACKAGE", packages[which])
+                        .apply();
+
+                launchMinecraft();
+            })
+            .setNegativeButton("CANCEL", null)
+            .show();
+}
+ 
+   private void showMessage(String message) {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
     }
     
