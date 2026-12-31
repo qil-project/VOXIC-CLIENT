@@ -269,4 +269,5 @@ private void launchMinecraft() {
     }
 
     startActivity(intent);
+  }
 }
